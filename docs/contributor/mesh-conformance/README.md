@@ -18,6 +18,8 @@ go test ./internal/service -run '^TestInterruptedTCPTransportReplay$' -count=1
 
 ## Proposed upstream cases
 
+[The MEL contribution brief](mesh-contribution-brief.md) maps the available evidence to the mesh design threads and includes draft replies.
+
 [cases.json](cases.json) is a language-neutral contribution for the mesh Rust reference and later independent implementations. It includes direct and relay file scenarios for [#16](https://github.com/codehubbers/mesh/discussions/16) and a pending event trace for [#15](https://github.com/codehubbers/mesh/discussions/15). The ACK/rekey trace leaves its expected result empty until the thread settles the reliability contract. The file scenarios are proposed expectations for a future harness. The checked upstream revision is design-only.
 
 Suggested handoff to #15:
