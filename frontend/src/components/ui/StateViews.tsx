@@ -154,7 +154,7 @@ export function StaleBanner({ timestamp, message = 'Data may be stale' }: { time
 
   if (diffMs < 300000) return null
 
-  let timeStr = 'never'
+  let timeStr: string
   try {
     const diffMins = Math.floor(diffMs / 60000)
     const diffHours = Math.floor(diffMins / 60)
