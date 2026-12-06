@@ -66,6 +66,19 @@ func TestValidateRejectsRemoteWithoutAuth(t *testing.T) {
 	_ = os.Unsetenv("MEL_BIND_API")
 }
 
+func TestYggdrasilAdminSocketEnvValidation(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "yggdrasil.sock")
+	t.Setenv("MEL_YGGDRASIL_ADMIN_SOCKET", path)
+	cfg, _, err := Load("../../configs/mel.example.json")
+	if err != nil || cfg.YggdrasilAdminSocket != path {
+		t.Fatalf("expected the absolute socket path, got %q: %v", cfg.YggdrasilAdminSocket, err)
+	}
+	t.Setenv("MEL_YGGDRASIL_ADMIN_SOCKET", "tcp://localhost:9001")
+	if _, _, err := Load("../../configs/mel.example.json"); err == nil {
+		t.Fatal("expected a non-filesystem endpoint to be rejected")
+	}
+}
+
 func TestValidateAuthRequiresPasswordOrHash(t *testing.T) {
 	cfg := Default()
 	cfg.Auth.Enabled = true

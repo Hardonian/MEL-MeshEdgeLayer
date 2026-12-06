@@ -12,6 +12,12 @@ This matrix defines what MEL supports today and what it does not claim.
 | BLE ingest | Unsupported | No ingest implementation; label unsupported everywhere. |
 | HTTP ingest | Unsupported | No ingest implementation; no optimistic wording. |
 
+## Live protocol diagnostics
+
+| Protocol | Status | Evidence boundary |
+|---|---|---|
+| Yggdrasil | Supported over a local Unix admin socket, verified with v0.5.14 | Read-only routing-entry and peer connection counts. See [Yggdrasil diagnostics](../runbooks/yggdrasil-diagnostics.md). |
+
 ## Offline protocol interoperability
 
 MEL imports versioned test reports labeled by the producer's protocol. Protocol-aware reports can share a database and be listed independently. They remain historical and unverified, with separate discovery, reachability, authentication, delivery, and file-integrity outcomes. See [protocol-aware reports and adapter plans](../contributor/mesh-conformance/README.md#protocol-aware-reports).

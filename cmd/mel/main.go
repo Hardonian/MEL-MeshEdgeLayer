@@ -208,6 +208,7 @@ Global flags (before subcommand): --config <path> --profile <name> --json|--text
   node inspect <node-id> --config <path>  (see also: node whatif)
   transports list --config <path>
   inspect transport <name> --config <path>
+  inspect yggdrasil --socket <absolute-path>
   inspect mesh --config <path>
   inspect topology [--refresh] --config <path>
   mesh bootstrap|topology|diagnose|recommend|inspect|history|simulate|resilience|critical --config <path>
@@ -947,7 +948,7 @@ func transportsCmd(args []string) {
 
 func inspectCmd(args []string) {
 	if len(args) == 0 {
-		panic("usage: mel inspect transport <name> --config <path> | mel inspect mesh --config <path> | mel inspect topology [--refresh] --config <path>")
+		panic("usage: mel inspect transport <name> --config <path> | mel inspect yggdrasil --socket <absolute-path> | mel inspect mesh --config <path> | mel inspect topology [--refresh] --config <path>")
 	}
 	switch args[0] {
 	case "transport":
@@ -962,6 +963,8 @@ func inspectCmd(args []string) {
 			panic(err)
 		}
 		mustPrint(drilldown)
+	case "yggdrasil":
+		inspectYggdrasilCmd(args[1:])
 	case "mesh":
 		cfg, _ := loadCfg(args[1:])
 		d := openDB(cfg)
@@ -973,7 +976,7 @@ func inspectCmd(args []string) {
 	case "topology":
 		inspectTopologyCmd(args[1:])
 	default:
-		panic("usage: mel inspect transport <name> --config <path> | mel inspect mesh --config <path> | mel inspect topology [--refresh] --config <path>")
+		panic("usage: mel inspect transport <name> --config <path> | mel inspect yggdrasil --socket <absolute-path> | mel inspect mesh --config <path> | mel inspect topology [--refresh] --config <path>")
 	}
 }
 

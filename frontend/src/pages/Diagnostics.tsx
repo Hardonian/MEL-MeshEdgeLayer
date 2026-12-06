@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { OperatorReadinessPanel } from '@/components/diagnostics/OperatorReadinessPanel'
 import { SupportBundleExport } from '@/components/diagnostics/SupportBundleExport'
+import { YggdrasilDiagnostics } from '@/components/diagnostics/YggdrasilDiagnostics'
 import { OperatorEmptyState } from '@/components/states/OperatorEmptyState'
 import {
   parseDiagnosticsFindingsFromApi,
@@ -66,6 +67,7 @@ export function Diagnostics() {
       />
 
       <OperatorReadinessPanel />
+      <YggdrasilDiagnostics />
 
       <div className="mb-2">
         <SupportBundleExport />

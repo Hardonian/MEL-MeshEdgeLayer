@@ -55,7 +55,8 @@ The [Reticulum](reticulum-example-report.json) and [Yggdrasil](yggdrasil-example
 | Surface | Current workflow | Evidence needed for the next step |
 | --- | --- | --- |
 | Meshtastic | Live serial, TCP, and MQTT ingest plus optional offline protocol reports | Transport fixtures that show reconnect, deduplication, persistence, and truthful degraded state. |
-| Reticulum and Yggdrasil | Import protocol-labeled offline reports from a separate test harness | A documented local diagnostics interface and fixtures from the actual implementation that distinguish reachability, verified peer identity, and application delivery. |
+| Yggdrasil | [Live, read-only local peer diagnostics](../../runbooks/yggdrasil-diagnostics.md) and protocol-labeled offline reports | Separate application-delivery fixtures for stronger claims. |
+| Reticulum | Import protocol-labeled offline reports from a separate test harness | A documented local diagnostics interface and fixtures from the actual implementation that distinguish reachability, verified peer identity, and application delivery. |
 | `codehubbers/mesh` | Local design fixtures and offline test reports | A stable diagnostics boundary from its reference implementation. |
 | Other mesh protocols | Import offline reports under a producer-chosen protocol label | A repeatable producer contract, namespace rules, and evidence that can be mapped to explicit outcomes. |
 

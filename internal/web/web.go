@@ -348,6 +348,7 @@ func New(cfg config.Config, log *logging.Logger, d *db.DB, st *meshstate.State, 
 	mux.HandleFunc("/api/v1/runbooks/", s.requireMethod(s.runbooksPathHandler, http.MethodGet, http.MethodHead, http.MethodPost))
 	mux.HandleFunc("/api/v1/operator/worklist", s.requireMethod(security.RequireAny([]security.Capability{security.CapReadIncidents, security.CapReadStatus}, s.operatorWorklistHandler), http.MethodGet, http.MethodHead))
 	mux.HandleFunc("/api/v1/operator/shift-handoff", s.requireMethod(security.RequireAny([]security.Capability{security.CapReadIncidents, security.CapReadStatus}, s.shiftHandoffHandler), http.MethodGet, http.MethodHead))
+	s.registerInteroperabilityRoutes(mux)
 	mux.HandleFunc("/api/v1/diagnostics", s.requireMethod(s.diagnosticsHandler, http.MethodGet, http.MethodHead))
 	mux.HandleFunc("/api/v1/investigations", s.requireMethod(s.investigationsHandler, http.MethodGet, http.MethodHead))
 	mux.HandleFunc("/api/v1/investigations/", s.requireMethod(s.investigationsPathHandler, http.MethodGet, http.MethodHead))

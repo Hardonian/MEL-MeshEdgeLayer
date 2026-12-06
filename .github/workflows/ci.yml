@@ -39,11 +39,15 @@ jobs:
       - name: Test
         run: go test ./...
       - name: Race checks for evidence and transport packages
-        run: go test -race ./internal/fleet ./internal/meshtastic ./internal/transport
+        run: go test -race ./internal/fleet ./internal/interop ./internal/meshtastic ./internal/transport
       - name: Build
         run: make build
       - name: Smoke
         run: ./scripts/smoke.sh
+      - name: Verify live Yggdrasil diagnostics
+        run: |
+          GOBIN="$RUNNER_TEMP/mel-test-bin" go install github.com/yggdrasil-network/yggdrasil-go/cmd/yggdrasil@v0.5.14
+          python3 scripts/smoke-yggdrasil.py ./bin/mel "$RUNNER_TEMP/mel-test-bin/yggdrasil"
 
   release-image:
     runs-on: ubuntu-latest

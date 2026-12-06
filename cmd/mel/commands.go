@@ -19,6 +19,7 @@ import (
 	"github.com/mel-project/mel/internal/demo"
 	"github.com/mel-project/mel/internal/fleet"
 	integ "github.com/mel-project/mel/internal/integration"
+	"github.com/mel-project/mel/internal/interop"
 	"github.com/mel-project/mel/internal/investigation"
 	"github.com/mel-project/mel/internal/policy"
 	"github.com/mel-project/mel/internal/replay"
@@ -845,4 +846,18 @@ func importMeshReportCmd(args []string) {
 // Fleet evidence operations only need the local database and configuration.
 func openFleetEvidenceApp(cfg config.Config) *service.App {
 	return &service.App{Cfg: cfg, DB: openDB(cfg)}
+}
+
+func inspectYggdrasilCmd(args []string) {
+	f := fs("inspect-yggdrasil")
+	socket := f.String("socket", "", "absolute path to the local Yggdrasil admin socket")
+	_ = f.Parse(args)
+	if !interop.ValidYggdrasilSocket(*socket) {
+		panic("--socket requires an absolute Unix socket path")
+	}
+	snapshot := interop.ObserveYggdrasil(context.Background(), *socket)
+	mustPrint(snapshot)
+	if snapshot.State != "observed" {
+		os.Exit(1)
+	}
 }
