@@ -1,4 +1,4 @@
-# Merge gate: Go fmt/vet, full `go test ./...`, build, smoke, plus frontend typecheck/tests.
+# Merge gate: Go vet and tests, packaged runtime smoke, and frontend contract checks.
 name: ci
 on: [push, pull_request]
 
@@ -24,26 +24,48 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: '1.25'
+          go-version-file: go.mod
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
       - name: Install system tools
         run: sudo apt-get update && sudo apt-get install -y sqlite3 protobuf-compiler curl
       - name: Verify protobuf descriptor
         run: ./scripts/verify-proto.sh
       - name: Fail on dirty tree after generation
         run: git diff --exit-code
-      - name: Format
-        run: gofmt -w $(find . -name '*.go' -not -path './vendor/*')
       - name: Vet
         run: go vet ./...
       - name: Test
         run: go test ./...
+      - name: Race checks for evidence and transport packages
+        run: go test -race ./internal/fleet ./internal/meshtastic ./internal/transport
       - name: Build
         run: make build
       - name: Smoke
         run: ./scripts/smoke.sh
+
+  release-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: cmp Dockerfile examples/deployment/Dockerfile
+      - run: docker build --tag mel:ci .
+      - run: ./scripts/smoke-image.sh mel:ci
+
+  evidence-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install jsonschema==4.26.0
+      - run: python scripts/verify-evidence-contracts.py
+      - run: rustup toolchain install 1.92.0 --profile minimal
+      - run: cargo +1.92.0 test --locked --manifest-path tools/mesh-conformance-rust/Cargo.toml
 
   frontend-install-churn-guard:
     runs-on: ubuntu-latest
@@ -62,7 +84,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
       - name: Install frontend deps (retry on transient failures)
         run: |
           for i in 1 2 3; do
@@ -89,7 +111,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
       - name: Install site deps (retry on transient failures)
         run: |
           for i in 1 2 3; do

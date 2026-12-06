@@ -1,6 +1,7 @@
 package web
 
 import (
+	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -9,6 +10,14 @@ import (
 	"github.com/mel-project/mel/internal/fleet"
 	"github.com/mel-project/mel/internal/security"
 )
+
+// registerFleetEvidenceRoutes keeps the offline evidence surface together.
+func (s *Server) registerFleetEvidenceRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("/api/v1/fleet/remote-evidence", s.requireMethod(s.fleetRemoteEvidenceHandler, http.MethodGet, http.MethodHead, http.MethodPost))
+	mux.HandleFunc("/api/v1/fleet/remote-evidence/", s.requireMethod(s.fleetRemoteEvidenceItemHandler, http.MethodGet, http.MethodHead))
+	mux.HandleFunc("/api/v1/fleet/imports", s.requireMethod(s.fleetImportBatchHandler, http.MethodGet, http.MethodHead))
+	mux.HandleFunc("/api/v1/fleet/imports/", s.requireMethod(s.fleetImportBatchItemHandler, http.MethodGet, http.MethodHead))
+}
 
 // SetFleetImport wires offline remote evidence import/list (instance-local; not live federation).
 func (s *Server) SetFleetImport(
@@ -56,20 +65,22 @@ func (s *Server) fleetRemoteEvidenceImportHandler(w http.ResponseWriter, r *http
 		writeError(w, http.StatusServiceUnavailable, "remote evidence import not wired", "")
 		return
 	}
-	raw, err := io.ReadAll(io.LimitReader(r.Body, 4<<20))
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, fleet.MaxRemoteEvidenceBytes))
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "could not read body", err.Error())
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			writeError(w, http.StatusRequestEntityTooLarge, "remote evidence exceeds the request size limit", "")
+			return
+		}
+		writeError(w, http.StatusBadRequest, "could not read body", "")
 		return
 	}
 	strict := strings.EqualFold(r.URL.Query().Get("strict_origin"), "1") ||
 		strings.EqualFold(r.URL.Query().Get("strict_origin"), "true")
-	actor := strings.TrimSpace(r.URL.Query().Get("actor"))
-	if actor == "" {
-		actor = s.actorFromTrustContext(r)
-	}
-	out, err := s.importRemoteEvidence(raw, strict, actor)
+	identity, _ := security.GetIdentity(r.Context())
+	out, err := s.importRemoteEvidence(raw, strict, identity.ActorID)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "import failed", err.Error())
+		writeError(w, http.StatusInternalServerError, "could not store remote evidence", "")
 		return
 	}
 	status := http.StatusOK
@@ -94,13 +105,20 @@ func (s *Server) fleetRemoteEvidenceListHandler(w http.ResponseWriter, r *http.R
 		limit = 500
 	}
 	batchID := strings.TrimSpace(r.URL.Query().Get("batch_id"))
+	protocol := r.URL.Query().Get("protocol")
+	if protocol != "" && (!fleet.ValidMeshProtocolID(protocol) || batchID != "") {
+		writeError(w, http.StatusBadRequest, "protocol must be a lowercase identifier and is separate from batch_id", "")
+		return
+	}
+	if (batchID != "" || protocol != "") && s.db == nil {
+		writeError(w, http.StatusServiceUnavailable, db.ErrDatabaseUnavailable, "")
+		return
+	}
 	var rows []db.ImportedRemoteEvidenceRecord
 	var err error
-	if batchID != "" {
-		if s.db == nil {
-			writeError(w, http.StatusServiceUnavailable, db.ErrDatabaseUnavailable, "")
-			return
-		}
+	if protocol != "" {
+		rows, err = s.db.ListImportedMeshReportsByProtocol(protocol, limit)
+	} else if batchID != "" {
 		rows, err = s.db.ImportedRemoteEvidenceByBatch(batchID)
 	} else {
 		rows, err = s.listImportedRemoteEvidence(limit)

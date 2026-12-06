@@ -28,7 +28,6 @@
     "typescript": "^5.8.3"
   },
   "overrides": {
-    "brace-expansion": "$brace-expansion",
     "postcss": "$postcss",
     "sharp": ">=0.35.0"
   }

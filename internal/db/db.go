@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -21,6 +22,7 @@ import (
 	"github.com/mel-project/mel/internal/config"
 	"github.com/mel-project/mel/internal/logging"
 	"github.com/mel-project/mel/internal/models"
+	"github.com/mel-project/mel/migrations"
 )
 
 const (
@@ -79,7 +81,7 @@ func Open(cfg config.Config) (*DB, error) {
 		return nil, err
 	}
 	db := &DB{Path: cfg.Storage.DatabasePath}
-	if err := db.ApplyMigrations(migrationDir()); err != nil {
+	if err := db.applyMigrations(migrations.Files); err != nil {
 		return nil, err
 	}
 	return db, nil
@@ -130,13 +132,17 @@ func (d *DB) repairMigration0035DecisionPackAdjudication() error {
 }
 
 func (d *DB) ApplyMigrations(dir string) error {
+	return d.applyMigrations(os.DirFS(dir))
+}
+
+func (d *DB) applyMigrations(files fs.FS) error {
 	if err := d.repairMigration0022ControlActionPolicyTruth(); err != nil {
 		return err
 	}
 	if err := d.repairMigration0035DecisionPackAdjudication(); err != nil {
 		return err
 	}
-	entries, err := os.ReadDir(dir)
+	entries, err := fs.ReadDir(files, ".")
 	if err != nil {
 		return err
 	}
@@ -157,7 +163,7 @@ func (d *DB) ApplyMigrations(dir string) error {
 		if applied[version] {
 			continue
 		}
-		b, err := os.ReadFile(filepath.Join(dir, name))
+		b, err := fs.ReadFile(files, name)
 		if err != nil {
 			return err
 		}
@@ -354,16 +360,9 @@ func esc(v string) string { return EscString(v) }
 func logSuspiciousSQL(input, reason string) {
 	slog.Warn("suspicious_sql_input_rejected",
 		"reason", reason,
-		"input_preview", truncateForLog(input, 200),
+		"input_bytes", len(input),
 		"timestamp", time.Now().UTC().Format(time.RFC3339),
 	)
-}
-
-func truncateForLog(s string, maxLen int) string {
-	if len(s) <= maxLen {
-		return s
-	}
-	return s[:maxLen] + "..."
 }
 
 func sqlStringNonNull(v string) string {

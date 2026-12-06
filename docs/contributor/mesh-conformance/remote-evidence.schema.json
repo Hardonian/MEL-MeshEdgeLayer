@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MEL canonical remote evidence v1.0",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "mel_remote_evidence_bundle"
+        },
+        "schema_version": {
+          "const": "1.0"
+        },
+        "evidence": {
+          "type": "object",
+          "properties": {
+            "evidence_class": {
+              "enum": [
+                "packet_observation",
+                "transport_health",
+                "control_action",
+                "incident",
+                "operator_note",
+                "other"
+              ]
+            },
+            "origin_instance_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "observation_origin_class": {
+              "enum": [
+                "direct_ingest",
+                "forwarded_transport",
+                "remote_reported",
+                "aggregated",
+                "inferred",
+                "unknown"
+              ]
+            },
+            "observed_at": {
+              "type": "string",
+              "minLength": 1
+            },
+            "received_at": {
+              "type": "string",
+              "minLength": 1
+            },
+            "recorded_at": {
+              "type": "string",
+              "minLength": 1
+            },
+            "correlation_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "details": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "evidence_class",
+            "origin_instance_id",
+            "observation_origin_class"
+          ],
+          "additionalProperties": true
+        },
+        "event": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "event_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "origin_instance_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "event_type": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "summary": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "observed_at": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "received_at": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "recorded_at": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "details": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "event_id",
+                "origin_instance_id",
+                "event_type",
+                "summary"
+              ],
+              "additionalProperties": true
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "evidence"
+      ],
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "mel_remote_evidence_batch"
+        },
+        "schema_version": {
+          "const": "1.0"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "mel_remote_evidence_bundle"
+              },
+              "schema_version": {
+                "const": "1.0"
+              },
+              "evidence": {
+                "type": "object",
+                "properties": {
+                  "evidence_class": {
+                    "enum": [
+                      "packet_observation",
+                      "transport_health",
+                      "control_action",
+                      "incident",
+                      "operator_note",
+                      "other"
+                    ]
+                  },
+                  "origin_instance_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "observation_origin_class": {
+                    "enum": [
+                      "direct_ingest",
+                      "forwarded_transport",
+                      "remote_reported",
+                      "aggregated",
+                      "inferred",
+                      "unknown"
+                    ]
+                  },
+                  "observed_at": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "received_at": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "recorded_at": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "correlation_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "details": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "evidence_class",
+                  "observation_origin_class"
+                ],
+                "additionalProperties": true
+              },
+              "event": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "origin_instance_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "event_type": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "summary": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "observed_at": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "received_at": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "recorded_at": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "details": {
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "event_id",
+                      "origin_instance_id",
+                      "event_type",
+                      "summary"
+                    ],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "evidence"
+            ],
+            "additionalProperties": true
+          },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "items"
+      ],
+      "additionalProperties": true
+    }
+  ]
+}

@@ -3,6 +3,7 @@ package service
 import (
 	"encoding/json"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/mel-project/mel/internal/config"
@@ -29,6 +30,7 @@ func TestImportRemoteEvidenceBundle_AcceptedAndAudited(t *testing.T) {
 			OriginClass:         fleet.OriginRemoteReported,
 			ObservedAt:          "2026-01-01T00:00:00Z",
 			PhysicalUncertainty: fleet.PhysicalUncertaintyDefault,
+			Details:             map[string]any{"note": strings.Repeat("long observation ", 300)},
 		},
 	}
 	raw, _ := json.Marshal(b)
@@ -48,6 +50,9 @@ func TestImportRemoteEvidenceBundle_AcceptedAndAudited(t *testing.T) {
 	rows, err := app.ListImportedRemoteEvidence(5)
 	if err != nil || len(rows) != 1 {
 		t.Fatalf("rows %v err %v", len(rows), err)
+	}
+	if !json.Valid(rows[0].Normalized) || !json.Valid(rows[0].Bundle) {
+		t.Fatal("expected complete evidence and inspection JSON to survive storage")
 	}
 	rowsJSON, err := app.DB.QueryRows("SELECT event_type, details_json FROM timeline_events ORDER BY event_time DESC LIMIT 10;")
 	if err != nil {

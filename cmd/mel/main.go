@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -196,6 +197,7 @@ Global flags (before subcommand): --config <path> --profile <name> --json|--text
   investigate show <case-id> --config <path>
   investigate timeline <case-id> --config <path>
   fleet truth --config <path>
+  fleet evidence import-mesh-report --file <path.json> --config <path> [--actor id]
   fleet evidence import --file <path.json> --config <path> [--strict-origin] [--actor id]
   fleet evidence list --config <path> [--limit n] [--batch <batch-id>]
   fleet evidence show <import-id> --config <path>
@@ -216,6 +218,7 @@ Global flags (before subcommand): --config <path> --profile <name> --json|--text
   actions list|pending|history --config <path>
   explain policy --config <path>
   mode --config <path>
+  replay transport --config <path> --transport <name> [--limit <n>]
   replay run --config <path> [--node <id>] [--type <message-type>] [--since RFC3339] [--filter s] [--limit <n>]
   replay diff --config <a> --against <b> [--url <daemon>] [--mode dry_run|...] [--since|--until RFC3339]
   replay kernel ... (alias for mel kernel-replay)
@@ -625,7 +628,7 @@ func statusCmd(args []string) {
 
 func fleetCmd(args []string) {
 	if len(args) == 0 {
-		panic("usage: mel fleet truth|evidence import|list|show|batches|batch-show --config <path>")
+		panic("usage: mel fleet truth|evidence import|import-mesh-report|list|show|batches|batch-show --config <path>")
 	}
 	switch args[0] {
 	case "truth":
@@ -640,15 +643,17 @@ func fleetCmd(args []string) {
 	case "evidence":
 		fleetEvidenceCmd(args[1:])
 	default:
-		panic("usage: mel fleet truth|evidence import|list|show|batches|batch-show --config <path>")
+		panic("usage: mel fleet truth|evidence import|import-mesh-report|list|show|batches|batch-show --config <path>")
 	}
 }
 
 func fleetEvidenceCmd(args []string) {
 	if len(args) == 0 {
-		panic("usage: mel fleet evidence import|list|show|batches|batch-show --config <path>")
+		panic("usage: mel fleet evidence import|import-mesh-report|list|show|batches|batch-show --config <path>")
 	}
 	switch args[0] {
+	case "import-mesh-report":
+		importMeshReportCmd(args[1:])
 	case "import":
 		f := fs("fleet-evidence-import")
 		path := f.String("config", configFlagDefault(), "config")
@@ -663,11 +668,16 @@ func fleetEvidenceCmd(args []string) {
 		if err != nil {
 			panic(err)
 		}
-		raw, err := os.ReadFile(*file)
+		source, err := os.Open(*file)
 		if err != nil {
 			panic(err)
 		}
-		app := openServiceApp(cfg)
+		defer source.Close()
+		raw, err := io.ReadAll(io.LimitReader(source, fleet.MaxRemoteEvidenceBytes+1))
+		if err != nil {
+			panic(err)
+		}
+		app := openFleetEvidenceApp(cfg)
 		out, err := app.ImportRemoteEvidenceFile(raw, *strict, *actor, *file)
 		if err != nil {
 			panic(err)
@@ -678,14 +688,20 @@ func fleetEvidenceCmd(args []string) {
 		path := f.String("config", configFlagDefault(), "config")
 		limit := f.Int("limit", 50, "max rows")
 		batchID := f.String("batch", "", "limit evidence list to one import batch id")
+		protocol := f.String("protocol", "", "filter schema 1.1 mesh test reports by protocol")
 		_ = f.Parse(args[1:])
+		if *protocol != "" && (!fleet.ValidMeshProtocolID(*protocol) || strings.TrimSpace(*batchID) != "") {
+			panic("--protocol must be a lowercase protocol identifier and is separate from --batch")
+		}
 		cfg, _, err := loadConfigFile(*path)
 		if err != nil {
 			panic(err)
 		}
-		app := openServiceApp(cfg)
+		app := openFleetEvidenceApp(cfg)
 		var rows []db.ImportedRemoteEvidenceRecord
-		if strings.TrimSpace(*batchID) != "" {
+		if *protocol != "" {
+			rows, err = app.DB.ListImportedMeshReportsByProtocol(*protocol, *limit)
+		} else if strings.TrimSpace(*batchID) != "" {
 			rows, err = app.ImportedRemoteEvidenceByBatch(strings.TrimSpace(*batchID))
 		} else {
 			rows, err = app.ListImportedRemoteEvidence(*limit)
@@ -718,7 +734,7 @@ func fleetEvidenceCmd(args []string) {
 		if err != nil {
 			panic(err)
 		}
-		app := openServiceApp(cfg)
+		app := openFleetEvidenceApp(cfg)
 		rows, err := app.ListRemoteImportBatches(*limit)
 		if err != nil {
 			panic(err)
@@ -750,7 +766,7 @@ func fleetEvidenceCmd(args []string) {
 		if err != nil {
 			panic(err)
 		}
-		app := openServiceApp(cfg)
+		app := openFleetEvidenceApp(cfg)
 		rec, ok, err := app.GetImportedRemoteEvidence(id)
 		if err != nil {
 			panic(err)
@@ -787,7 +803,7 @@ func fleetEvidenceCmd(args []string) {
 		if err != nil {
 			panic(err)
 		}
-		app := openServiceApp(cfg)
+		app := openFleetEvidenceApp(cfg)
 		batch, ok, err := app.GetRemoteImportBatch(id)
 		if err != nil {
 			panic(err)
@@ -818,7 +834,7 @@ func fleetEvidenceCmd(args []string) {
 			"fleet_truth": truth,
 		})
 	default:
-		panic("usage: mel fleet evidence import|list|show|batches|batch-show --config <path>")
+		panic("usage: mel fleet evidence import|import-mesh-report|list|show|batches|batch-show --config <path>")
 	}
 }
 
@@ -1027,6 +1043,8 @@ func replayCmd(args []string) {
 		replayDiffCmd(args[1:])
 	case "kernel":
 		kernelReplayCmd(args[1:])
+	case "transport":
+		replayTransportCmd(args[1:])
 	default:
 		replayMessageQueryCmd(args)
 	}

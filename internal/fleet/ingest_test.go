@@ -165,3 +165,20 @@ func TestValidateRemoteEvidenceImportPayload_AcceptsPartialBatch(t *testing.T) {
 		t.Fatalf("expected second item rejected, got %+v", got.Items[1].Validation)
 	}
 }
+
+func TestValidateRemoteEvidenceImportPayloadRejectsOversizedBatch(t *testing.T) {
+	batch := RemoteEvidenceBatch{
+		SchemaVersion: RemoteEvidenceBatchSchemaVersion,
+		Kind:          RemoteEvidenceBatchKind,
+		Items:         make([]RemoteEvidenceBundle, MaxRemoteEvidenceItems+1),
+	}
+	raw, err := json.Marshal(batch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := ValidateRemoteEvidenceImportPayload(raw, "", "", IngestValidateOptions{})
+	if err != nil || result.Validation.Outcome != ValidationRejected || len(result.Items) != 0 ||
+		len(result.Validation.Reasons) != 1 || result.Validation.Reasons[0] != ReasonBatchItemLimit {
+		t.Fatalf("unexpected large batch outcome: %+v (%v)", result.Validation, err)
+	}
+}

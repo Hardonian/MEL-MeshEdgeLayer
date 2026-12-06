@@ -123,12 +123,12 @@ func (d *DB) PersistRemoteImportBatch(batch RemoteImportBatchRecord, items []Imp
 }
 
 func remoteImportBatchInsertSQL(rec RemoteImportBatchRecord) string {
-	return fmt.Sprintf(`INSERT INTO remote_import_batches(id, imported_at, local_instance_id, local_site_id, local_fleet_id, source_type, source_name, source_path, support_bundle_id, format_kind, schema_version, claimed_origin_instance_id, claimed_origin_site_id, claimed_fleet_id, exported_at, capability_posture_json, validation_json, raw_payload_json, item_count, accepted_count, accepted_with_caveats_count, rejected_count, partial_success, note) VALUES('%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s',%d,%d,%d,%d,%d,'%s');`,
+	return fmt.Sprintf(`INSERT INTO remote_import_batches(id, imported_at, local_instance_id, local_site_id, local_fleet_id, source_type, source_name, source_path, support_bundle_id, format_kind, schema_version, claimed_origin_instance_id, claimed_origin_site_id, claimed_fleet_id, exported_at, capability_posture_json, validation_json, raw_payload_json, item_count, accepted_count, accepted_with_caveats_count, rejected_count, partial_success, note) VALUES('%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s',%s,%s,%s,%d,%d,%d,%d,%d,'%s');`,
 		esc(rec.ID), esc(rec.ImportedAt), esc(rec.LocalInstanceID), esc(rec.LocalSiteID), esc(rec.LocalFleetID),
 		esc(rec.SourceType), esc(rec.SourceName), esc(rec.SourcePath), esc(rec.SupportBundleID),
 		esc(rec.FormatKind), esc(rec.SchemaVersion),
 		esc(rec.ClaimedOriginInstanceID), esc(rec.ClaimedOriginSiteID), esc(rec.ClaimedFleetID),
-		esc(rec.ExportedAt), esc(string(rec.CapabilityPosture)), esc(string(rec.Validation)), esc(string(rec.RawPayload)),
+		esc(rec.ExportedAt), importJSONSQL(rec.CapabilityPosture), importJSONSQL(rec.Validation), importJSONSQL(rec.RawPayload),
 		rec.ItemCount, rec.AcceptedCount, rec.AcceptedWithCaveatsCount, rec.RejectedCount, boolInt(rec.PartialSuccess), esc(rec.Note))
 }
 
@@ -149,11 +149,11 @@ func importedRemoteEvidenceInsertSQL(rec ImportedRemoteEvidenceRecord) (string, 
 	if rec.Rejected {
 		rej = 1
 	}
-	return fmt.Sprintf(`INSERT INTO imported_remote_evidence(id, batch_id, item_id, sequence_no, imported_at, local_instance_id, local_site_id, local_fleet_id, source_type, source_name, source_path, validation_status, validation_json, bundle_json, evidence_json, event_json, normalized_json, claimed_origin_instance_id, claimed_origin_site_id, claimed_fleet_id, origin_instance_id, origin_site_id, evidence_class, observation_origin_class, correlation_id, observed_at, received_at, recorded_at, timing_posture, merge_disposition, merge_correlation_id, rejected) VALUES('%s','%s','%s',%d,'%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s',%d);`,
+	return fmt.Sprintf(`INSERT INTO imported_remote_evidence(id, batch_id, item_id, sequence_no, imported_at, local_instance_id, local_site_id, local_fleet_id, source_type, source_name, source_path, validation_status, validation_json, bundle_json, evidence_json, event_json, normalized_json, claimed_origin_instance_id, claimed_origin_site_id, claimed_fleet_id, origin_instance_id, origin_site_id, evidence_class, observation_origin_class, correlation_id, observed_at, received_at, recorded_at, timing_posture, merge_disposition, merge_correlation_id, rejected) VALUES('%s','%s','%s',%d,'%s','%s','%s','%s','%s','%s','%s','%s',%s,%s,%s,%s,%s,'%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s',%d);`,
 		esc(rec.ID), esc(rec.BatchID), esc(rec.ItemID), rec.SequenceNo,
 		esc(rec.ImportedAt), esc(rec.LocalInstanceID), esc(rec.LocalSiteID), esc(rec.LocalFleetID),
 		esc(rec.SourceType), esc(rec.SourceName), esc(rec.SourcePath),
-		esc(rec.ValidationStatus), esc(string(rec.Validation)), esc(string(rec.Bundle)), esc(string(rec.Evidence)), esc(string(rec.Event)), esc(string(rec.Normalized)),
+		esc(rec.ValidationStatus), importJSONSQL(rec.Validation), importJSONSQL(rec.Bundle), importJSONSQL(rec.Evidence), importJSONSQL(rec.Event), importJSONSQL(rec.Normalized),
 		esc(rec.ClaimedOriginInstanceID), esc(rec.ClaimedOriginSiteID), esc(rec.ClaimedFleetID),
 		esc(rec.OriginInstanceID), esc(rec.OriginSiteID), esc(rec.EvidenceClass), esc(rec.ObservationOriginClass), esc(rec.CorrelationID),
 		esc(rec.ObservedAt), esc(rec.ReceivedAt), esc(rec.RecordedAt),
@@ -183,11 +183,17 @@ func timelineEventInsertSQL(ev TimelineEvent) (string, error) {
 		ev.MergeDisposition = "raw_only"
 	}
 	detailsJSON, _ := json.Marshal(ev.Details)
-	return fmt.Sprintf(`INSERT OR IGNORE INTO timeline_events(id,event_time,event_type,summary,severity,actor_id,resource_id,details_json,scope_posture,origin_instance_id,timing_posture,merge_disposition,merge_correlation_id,import_id) VALUES('%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s');`,
+	return fmt.Sprintf(`INSERT OR IGNORE INTO timeline_events(id,event_time,event_type,summary,severity,actor_id,resource_id,details_json,scope_posture,origin_instance_id,timing_posture,merge_disposition,merge_correlation_id,import_id) VALUES('%s','%s','%s','%s','%s','%s','%s',%s,'%s','%s','%s','%s','%s','%s');`,
 		esc(ev.EventID), esc(ev.EventTime), esc(ev.EventType), esc(ev.Summary),
-		esc(ev.Severity), esc(ev.ActorID), esc(ev.ResourceID), esc(string(detailsJSON)),
+		esc(ev.Severity), esc(ev.ActorID), esc(ev.ResourceID), importJSONSQL(detailsJSON),
 		esc(ev.ScopePosture), esc(ev.OriginInstanceID), esc(ev.TimingPosture),
 		esc(ev.MergeDisposition), esc(ev.MergeCorrelationID), esc(ev.ImportID)), nil
+}
+
+// Import JSON may exceed the limit for scalar SQL fields. A hex literal
+// preserves the bytes without interpreting them as SQL or logging the payload.
+func importJSONSQL(raw []byte) string {
+	return fmt.Sprintf("CAST(X'%x' AS TEXT)", raw)
 }
 
 // ListRemoteImportBatches returns recent import batches newest first.
@@ -263,6 +269,14 @@ func remoteImportBatchFromRow(row map[string]any, includeRaw bool) RemoteImportB
 // ListImportedRemoteEvidence returns recent imported item rows newest first.
 func (d *DB) ListImportedRemoteEvidence(limit int) ([]ImportedRemoteEvidenceRecord, error) {
 	return d.listImportedRemoteEvidenceWhere("", limit)
+}
+
+// ListImportedMeshReportsByProtocol selects local mesh report imports by their
+// version 1.1 namespace. Apply the filter before limiting the result.
+func (d *DB) ListImportedMeshReportsByProtocol(protocol string, limit int) ([]ImportedRemoteEvidenceRecord, error) {
+	prefix := "mesh-test:" + protocol + ":"
+	return d.listImportedRemoteEvidenceWhere(fmt.Sprintf(
+		"WHERE source_type='mesh_test_report' AND substr(origin_instance_id,1,%d)=CAST(X'%x' AS TEXT)", len(prefix), prefix), limit)
 }
 
 // ImportedRemoteEvidenceByBatch returns imported item rows for one batch ordered by sequence.

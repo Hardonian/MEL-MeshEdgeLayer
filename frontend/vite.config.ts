@@ -3,7 +3,8 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'path'
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? '/console/' : '/',
   plugins: [
     react(),
     VitePWA({
@@ -17,8 +18,8 @@ export default defineConfig({
         background_color: '#16213e',
         display: 'standalone',
         orientation: 'portrait',
-        scope: '/',
-        start_url: '/',
+        scope: './',
+        start_url: './',
         icons: [
           {
             src: 'pwa-192x192.png',
@@ -47,9 +48,9 @@ export default defineConfig({
             url: '/incidents'
           },
           {
-            name: 'Scan',
-            short_name: 'Scan',
-            description: 'Run mesh scan',
+            name: 'Transports',
+            short_name: 'Transports',
+            description: 'Inspect transport evidence',
             url: '/scan'
           }
         ]
@@ -93,7 +94,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
   server: {
@@ -105,4 +106,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

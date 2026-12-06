@@ -215,7 +215,7 @@ Minimum bar:
 
 ### Toolchain versions
 
-- **Go 1.24+** is required (`go.mod` specifies `go 1.24`). The VM update script installs it to `/usr/local/go`. The Makefile automatically prefers `/usr/local/go/bin/go` when present.
+- **Go 1.26.0+** is required (`go.mod` specifies `go 1.26.0`). The VM update script installs it to `/usr/local/go`. The Makefile automatically prefers `/usr/local/go/bin/go` when present.
 - **Node.js 24.x** is required (enforced by `.nvmrc` and guard scripts in `scripts/require-node24.sh` and `frontend/scripts/require-node24.mjs`). The update script installs it via nvm. You must source nvm before running any Node/frontend or `site/` commands: `. "$HOME/.nvm/nvm.sh" && nvm use 24`.
 
 ### Running services

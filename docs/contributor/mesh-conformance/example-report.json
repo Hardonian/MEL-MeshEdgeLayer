@@ -1,0 +1,13 @@
+{
+  "kind": "mesh_test_report",
+  "schema_version": "1.0",
+  "producer_id": "local-fixture",
+  "run_id": "relay-example",
+  "observed_at": "2026-12-05T12:00:00Z",
+  "path": "relay",
+  "discovery": "passed",
+  "reachability": "passed",
+  "authentication": "failed",
+  "delivery": "not_run",
+  "file_integrity": "not_run"
+}

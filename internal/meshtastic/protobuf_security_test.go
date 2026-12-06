@@ -620,3 +620,12 @@ func TestParseDirectFromRadioValidation(t *testing.T) {
 		t.Error("expected error for FromRadio without mesh packet")
 	}
 }
+
+func FuzzParseObservation(f *testing.F) {
+	f.Add([]byte{})
+	f.Add(DirectPacketToEnvelope(msg(fieldFixed32(1, 1), fieldFixed32(2, 2), fieldFixed32(6, 3))))
+	f.Fuzz(func(t *testing.T, raw []byte) {
+		_, _ = ParseEnvelope(raw)
+		_, _ = ParseDirectFromRadio(raw)
+	})
+}

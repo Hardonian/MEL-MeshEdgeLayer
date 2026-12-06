@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0",
+  "upstream_revision": "3051948e8f87b49bcf9251c4eb95bb5bdf4c05fa",
+  "cases": [
+    {
+      "id": "reliability-ack-loss-across-rekey",
+      "status": "pending_design",
+      "reference": "https://github.com/codehubbers/mesh/discussions/15",
+      "setup": ["Two authenticated test peers", "The selected reliability mode provides acknowledgment and retry"],
+      "steps": [
+        "Send data unit one from the initiator",
+        "Permit the receiver to accept data unit one",
+        "Drop its acknowledgment in the test transport",
+        "Advance the test clock to the rekey boundary",
+        "Apply the selected retry and epoch rules",
+        "Inspect the sender completion state and the receiver application deliveries"
+      ],
+      "expected": null,
+      "open_questions": [
+        "What does an acknowledgment confirm?",
+        "Which delivery state survives rekey?",
+        "What terminal result must the sender surface if it cannot establish delivery?"
+      ]
+    },
+    {
+      "id": "goals-direct-file",
+      "status": "proposed",
+      "reference": "https://github.com/codehubbers/mesh/discussions/16",
+      "setup": ["Two peers introduced out of band", "Direct reachability available", "No relay in the fixture"],
+      "steps": [
+        "Resolve the recipient's local petname",
+        "Connect and compare the authenticated peer identity with the introduction",
+        "Transfer the five UTF-8 bytes hello, without a newline",
+        "Hash the complete file at the recipient"
+      ],
+      "expected": {
+        "path": "direct",
+        "discovery": "passed",
+        "reachability": "passed",
+        "authentication": "passed",
+        "delivery": "passed",
+        "file_integrity": "passed",
+        "file_sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+      }
+    },
+    {
+      "id": "goals-relay-file",
+      "status": "proposed",
+      "reference": "https://github.com/codehubbers/mesh/discussions/16",
+      "setup": ["Two peers introduced out of band", "Direct reachability disabled by the harness", "A test-operated relay is available"],
+      "steps": [
+        "Resolve the recipient's local petname",
+        "Connect through the relay and compare the authenticated peer identity with the introduction",
+        "Transfer the five UTF-8 bytes hello, without a newline",
+        "Hash the complete file at the recipient"
+      ],
+      "expected": {
+        "path": "relay",
+        "discovery": "passed",
+        "reachability": "passed",
+        "authentication": "passed",
+        "delivery": "passed",
+        "file_integrity": "passed",
+        "file_sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+      }
+    }
+  ]
+}

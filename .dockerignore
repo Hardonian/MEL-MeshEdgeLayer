@@ -1,0 +1,17 @@
+.git
+.github
+**/node_modules
+**/.next
+frontend/dist
+bin
+.tmp
+data
+demo_sandbox
+.env*
+**/.env*
+configs/mel.json
+**/*.db
+**/*.db-*
+**/*.log
+**/*.pem
+**/*.key

@@ -8,7 +8,7 @@ Regardless of your platform, ensure the following are available:
 
 - **Operating System**: Linux (x86_64, arm64, or armv7).
 - **SQLite**: `sqlite3` binary in your `$PATH` (version 3.35.0 or newer).
-- **Go Toolchain**: Go 1.24+ (only required if building from source).
+- **Go Toolchain**: Go 1.26.0+ (only required if building from source).
 - **Permissions**: Root access is not strictly required, but a dedicated service user is recommended for production.
 
 ---
@@ -98,3 +98,5 @@ mel doctor --config /etc/mel/mel.json
 ```
 
 If everything looks good, you are ready to [Start MEL](first-10-minutes.md).
+
+A full `make build` or Docker build packages the operator console under `/console/`. The root path retains the built-in status view. Check a release binary with `make smoke`, or a Docker image with `./scripts/smoke-image.sh IMAGE`.

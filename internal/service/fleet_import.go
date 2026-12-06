@@ -30,6 +30,9 @@ func (a *App) ImportRemoteEvidenceFile(raw []byte, strictOrigin bool, actor, sou
 }
 
 func (a *App) importRemoteEvidencePayload(raw []byte, strictOrigin bool, actor string, source fleet.RemoteEvidenceImportSource) (map[string]any, error) {
+	if len(raw) > fleet.MaxRemoteEvidenceBytes {
+		return nil, fmt.Errorf("remote evidence exceeds %d bytes", fleet.MaxRemoteEvidenceBytes)
+	}
 	if a.DB == nil {
 		return nil, fmt.Errorf("database not available")
 	}
@@ -57,7 +60,18 @@ func (a *App) importRemoteEvidencePayload(raw []byte, strictOrigin bool, actor s
 		return nil, err
 	}
 
-	existingRows, _ := a.DB.ListImportedRemoteEvidence(1000)
+	const comparisonLimit = 1000
+	var existingRows []db.ImportedRemoteEvidenceRecord
+	if len(payload.Items) > 0 {
+		existingRows, err = a.DB.ListImportedRemoteEvidence(comparisonLimit + 1)
+		if err != nil {
+			return nil, fmt.Errorf("load earlier evidence for comparison: %w", err)
+		}
+	}
+	comparisonLimited := len(existingRows) > comparisonLimit
+	if comparisonLimited {
+		existingRows = existingRows[:comparisonLimit]
+	}
 	itemRows, inspections, summaries, timelineEvents, err := a.buildImportedEvidenceRows(batchID, importedAt, localID, truth, actorID, source, payload, existingRows)
 	if err != nil {
 		return nil, err
@@ -70,19 +84,20 @@ func (a *App) importRemoteEvidencePayload(raw []byte, strictOrigin bool, actor s
 
 	status := importStatusFromValidation(payload.Validation, parseErr)
 	out := map[string]any{
-		"status":            status,
-		"batch_id":          batchID,
-		"validation":        payload.Validation,
-		"input_kind":        payload.InputKind,
-		"truth_posture":     truth,
-		"local_instance_id": localID,
-		"source":            source,
-		"items":             summaries,
-		"item_inspections":  inspections,
-		"accepted_count":    payload.Validation.AcceptedCount + payload.Validation.AcceptedWithCaveatsCount,
-		"rejected_count":    payload.Validation.RejectedCount,
-		"item_count":        payload.Validation.ItemCount,
-		"note":              "Offline import only; imported evidence remains distinct from local observations and does not create live federation or remote control.",
+		"status":                     status,
+		"batch_id":                   batchID,
+		"validation":                 payload.Validation,
+		"input_kind":                 payload.InputKind,
+		"truth_posture":              truth,
+		"local_instance_id":          localID,
+		"source":                     source,
+		"items":                      summaries,
+		"item_inspections":           inspections,
+		"accepted_count":             payload.Validation.AcceptedCount + payload.Validation.AcceptedWithCaveatsCount,
+		"comparison_history_limited": comparisonLimited,
+		"rejected_count":             payload.Validation.RejectedCount,
+		"item_count":                 payload.Validation.ItemCount,
+		"note":                       "Offline import only; imported evidence remains distinct from local observations and does not create live federation or remote control.",
 	}
 	if status == "error" {
 		out["error"] = parseErr.Error()
@@ -371,8 +386,6 @@ func importStatusFromValidation(validation fleet.RemoteEvidenceBatchValidation, 
 	return "imported"
 }
 
-
-
 func ternary[T any](cond bool, a, b T) T {
 	if cond {
 		return a
@@ -418,4 +431,14 @@ func (a *App) GetRemoteImportBatch(id string) (db.RemoteImportBatchRecord, bool,
 		return db.RemoteImportBatchRecord{}, false, fmt.Errorf("database not available")
 	}
 	return a.DB.GetRemoteImportBatch(id)
+}
+
+// ImportMeshTestReport imports a validated projection without retaining the input
+// filename or raw report. It uses the same history and audit path as other imports.
+func (a *App) ImportMeshTestReport(report fleet.RemoteEvidenceBundle, actor string) (map[string]any, error) {
+	raw, err := json.Marshal(report)
+	if err != nil {
+		return nil, err
+	}
+	return a.importRemoteEvidencePayload(raw, true, actor, fleet.RemoteEvidenceImportSource{SourceType: "mesh_test_report"})
 }

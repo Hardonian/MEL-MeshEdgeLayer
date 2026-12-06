@@ -298,10 +298,7 @@ func New(cfg config.Config, log *logging.Logger, d *db.DB, st *meshstate.State, 
 	mux.HandleFunc("/metrics", s.requireMethod(s.metrics, http.MethodGet, http.MethodHead))
 	mux.HandleFunc("/api/v1/version", s.requireMethod(s.versionHandler, http.MethodGet, http.MethodHead))
 	mux.HandleFunc("/api/v1/fleet/truth", s.requireMethod(s.fleetTruthHandler, http.MethodGet, http.MethodHead))
-	mux.HandleFunc("/api/v1/fleet/remote-evidence", s.requireMethod(s.fleetRemoteEvidenceHandler, http.MethodGet, http.MethodHead, http.MethodPost))
-	mux.HandleFunc("/api/v1/fleet/remote-evidence/", s.requireMethod(s.fleetRemoteEvidenceItemHandler, http.MethodGet, http.MethodHead))
-	mux.HandleFunc("/api/v1/fleet/imports", s.requireMethod(s.fleetImportBatchHandler, http.MethodGet, http.MethodHead))
-	mux.HandleFunc("/api/v1/fleet/imports/", s.requireMethod(s.fleetImportBatchItemHandler, http.MethodGet, http.MethodHead))
+	s.registerFleetEvidenceRoutes(mux)
 	mux.HandleFunc("/api/v1/fleet/merge-explain", s.requireMethod(s.fleetMergeExplainHandler, http.MethodGet, http.MethodHead))
 	mux.HandleFunc("/api/v1/fleet/devices/upsert", s.requireMethod(security.Require(security.CapControlActionWrite, s.fleetDevicesUpsertHandler), http.MethodPost))
 	mux.HandleFunc("/api/v1/fleet/rollouts", s.requireMethod(security.Require(security.CapControlActionWrite, s.fleetRolloutCreateHandler), http.MethodPost))
@@ -328,6 +325,7 @@ func New(cfg config.Config, log *logging.Logger, d *db.DB, st *meshstate.State, 
 	mux.HandleFunc("/api/v1/transports/alerts/history", s.requireMethod(s.transportAlertsHistory, http.MethodGet, http.MethodHead))
 	mux.HandleFunc("/api/v1/transports/anomalies/history", s.requireMethod(s.transportAnomaliesHistory, http.MethodGet, http.MethodHead))
 	mux.HandleFunc("/api/v1/transports/inspect/", s.requireMethod(s.transportInspect, http.MethodGet, http.MethodHead))
+	s.registerTransportReplayRoute(mux)
 	mux.HandleFunc("/api/v1/mesh", s.requireMethod(s.mesh, http.MethodGet, http.MethodHead))
 	mux.HandleFunc("/api/v1/mesh/inspect", s.requireMethod(s.meshInspect, http.MethodGet, http.MethodHead))
 	mux.HandleFunc("/api/v1/messages", s.requireMethod(s.messages, http.MethodGet, http.MethodHead))
@@ -438,6 +436,7 @@ func New(cfg config.Config, log *logging.Logger, d *db.DB, st *meshstate.State, 
 	mux.HandleFunc("/api/v1/recovery/state", s.requireMethod(s.recoveryStateHandler, http.MethodGet, http.MethodHead))
 
 	if cfg.Features.WebUI {
+		s.registerConsole(mux)
 		mux.HandleFunc("/", s.requireMethod(s.ui, http.MethodGet, http.MethodHead))
 	}
 

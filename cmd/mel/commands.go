@@ -17,10 +17,13 @@ import (
 	"github.com/mel-project/mel/internal/control"
 	"github.com/mel-project/mel/internal/db"
 	"github.com/mel-project/mel/internal/demo"
+	"github.com/mel-project/mel/internal/fleet"
 	integ "github.com/mel-project/mel/internal/integration"
 	"github.com/mel-project/mel/internal/investigation"
 	"github.com/mel-project/mel/internal/policy"
+	"github.com/mel-project/mel/internal/replay"
 	"github.com/mel-project/mel/internal/semantics"
+	"github.com/mel-project/mel/internal/service"
 	"github.com/mel-project/mel/internal/support"
 	"github.com/mel-project/mel/internal/transport"
 	"github.com/mel-project/mel/internal/version"
@@ -777,4 +780,69 @@ func printInvestigationCaseTimelineText(detail investigation.CaseDetail) {
 		}
 		fmt.Println()
 	}
+}
+
+func replayTransportCmd(args []string) {
+	f := fs("replay-transport")
+	path := f.String("config", configFlagDefault(), "config file")
+	name := f.String("transport", "", "transport name (required)")
+	limit := f.Int("limit", 100, "maximum retained audit events")
+	_ = f.Parse(args)
+	if strings.TrimSpace(*name) == "" || *limit < 1 || *limit > replay.MaxTransportEvents {
+		panic(fmt.Errorf("--transport is required and --limit must be in 1..%d", replay.MaxTransportEvents))
+	}
+	cfg, _, err := loadConfigFile(*path)
+	if err != nil {
+		panic(err)
+	}
+	if !cfg.Platform.Retention.AllowExport {
+		panic("export disabled by policy: platform.retention.allow_export=false")
+	}
+	info, err := os.Stat(cfg.Storage.DatabasePath)
+	if err != nil {
+		panic(err)
+	}
+	if !info.Mode().IsRegular() {
+		panic("replay requires an existing MEL database file")
+	}
+	report, err := replay.ReplayTransport(&db.DB{Path: cfg.Storage.DatabasePath}, *name, *limit)
+	if err != nil {
+		panic(err)
+	}
+	mustPrint(report)
+}
+
+func importMeshReportCmd(args []string) {
+	f := fs("fleet-evidence-import-mesh-report")
+	path := f.String("config", configFlagDefault(), "config file")
+	file := f.String("file", "", "path to a mesh test report JSON file (required)")
+	actor := f.String("actor", "cli-operator", "actor id for audit")
+	_ = f.Parse(args)
+	if strings.TrimSpace(*file) == "" {
+		panic("--file is required")
+	}
+	source, err := os.Open(*file)
+	if err != nil {
+		panic(err)
+	}
+	defer source.Close()
+	report, err := fleet.ReadMeshTestReport(source)
+	if err != nil {
+		panic(err)
+	}
+	cfg, _, err := loadConfigFile(*path)
+	if err != nil {
+		panic(err)
+	}
+	app := openFleetEvidenceApp(cfg)
+	out, err := app.ImportMeshTestReport(report, *actor)
+	if err != nil {
+		panic(err)
+	}
+	mustPrint(out)
+}
+
+// Fleet evidence operations only need the local database and configuration.
+func openFleetEvidenceApp(cfg config.Config) *service.App {
+	return &service.App{Cfg: cfg, DB: openDB(cfg)}
 }

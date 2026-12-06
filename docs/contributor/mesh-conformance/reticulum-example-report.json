@@ -1,0 +1,14 @@
+{
+  "kind": "mesh_test_report",
+  "schema_version": "1.1",
+  "protocol": "reticulum",
+  "producer_id": "local-fixture",
+  "run_id": "edge-example",
+  "observed_at": "2026-12-05T12:00:00Z",
+  "path": "multi_hop",
+  "discovery": "unknown",
+  "reachability": "passed",
+  "authentication": "unknown",
+  "delivery": "not_run",
+  "file_integrity": "not_run"
+}

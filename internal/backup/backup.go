@@ -55,10 +55,21 @@ func Create(cfg config.Config, cfgPath, outPath string) (Manifest, error) {
 	if err := os.MkdirAll(filepath.Dir(outPath), 0o755); err != nil {
 		return manifest, err
 	}
-	out, err := os.Create(outPath)
+	// VACUUM INTO reads a consistent SQLite snapshot, including committed WAL data.
+	snapshotDir, err := os.MkdirTemp("", "mel-backup-")
 	if err != nil {
 		return manifest, err
 	}
+	defer os.RemoveAll(snapshotDir)
+	snapshot := filepath.Join(snapshotDir, "mel.db")
+	if err := d.Exec(fmt.Sprintf("VACUUM INTO CAST(X'%x' AS TEXT);", []byte(snapshot))); err != nil {
+		return manifest, fmt.Errorf("snapshot backup database: %w", err)
+	}
+	out, err := os.CreateTemp(filepath.Dir(outPath), ".mel-backup-*.tgz")
+	if err != nil {
+		return manifest, err
+	}
+	defer os.Remove(out.Name())
 	defer out.Close()
 	gz := gzip.NewWriter(out)
 	defer gz.Close()
@@ -97,13 +108,28 @@ func Create(cfg config.Config, cfgPath, outPath string) (Manifest, error) {
 	if err := writeJSON("manifest.json", manifest, 0o600); err != nil {
 		return manifest, err
 	}
-	if err := copyFile(cfg.Storage.DatabasePath, "db/mel.db", 0o600); err != nil {
+	if err := copyFile(snapshot, "db/mel.db", 0o600); err != nil {
 		return manifest, err
 	}
 	if cfgPath != "" {
 		if err := copyFile(cfgPath, "config/mel.json", 0o600); err != nil {
 			return manifest, err
 		}
+	}
+	if err := tw.Close(); err != nil {
+		return manifest, err
+	}
+	if err := gz.Close(); err != nil {
+		return manifest, err
+	}
+	if err := out.Sync(); err != nil {
+		return manifest, err
+	}
+	if err := out.Close(); err != nil {
+		return manifest, err
+	}
+	if err := os.Rename(out.Name(), outPath); err != nil {
+		return manifest, err
 	}
 	selfobs.MarkFresh("backup")
 	if err := d.RecordBackupCompletion(outPath); err != nil {

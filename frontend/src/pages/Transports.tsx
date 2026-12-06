@@ -1,3 +1,4 @@
+import { TransportReplay } from '@/components/TransportReplay'
 import { useStatus } from '@/hooks/useApi'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Loading } from '@/components/ui/StateViews'
@@ -6,6 +7,18 @@ import { TransportBadge } from '@/components/ui/Badge'
 import { MelPanelInset, MelTruthBadge } from '@/components/ui/operator'
 import { AlertCard } from '@/components/ui/AlertCard'
 import { NoTransportsConfigured } from '@/components/ui/EmptyState'
+
+const transportState: Record<string, [string, string]> = {
+  disabled: ['Disabled', 'unknown'],
+  configured: ['Configured', 'unknown'],
+  connecting: ['Connecting', 'unknown'],
+  live: ['Live ingest', 'live'],
+  idle: ['Idle', 'unknown'],
+  retrying: ['Retrying', 'degraded'],
+  failed: ['Failed', 'critical'],
+  disconnected: ['Disconnected', 'degraded'],
+  historical_only: ['Historical only', 'stale'],
+}
 
 export function Transports() {
   const { data, loading, error, refresh } = useStatus()
@@ -41,43 +54,23 @@ export function Transports() {
         description="View ingest evidence, transport health, and degraded conditions."
       />
 
+      {error && data && (
+        <p role="status" className="text-warning">Current transport status is unavailable. Showing the last successful snapshot.</p>
+      )}
+
       {transports.length === 0 ? (
         <NoTransportsConfigured />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {transports.map((transport) => {
-            let derivedState = 'Unknown'
-            let stateSemantic = 'unknown'
-
-            const isDisconnected = transport.effective_state === 'disconnected'
-            const hbDate = transport.last_heartbeat_at ? new Date(transport.last_heartbeat_at) : null
-            const now = new Date()
-            const heartbeatMs = hbDate ? now.getTime() - hbDate.getTime() : Infinity
-
-            if (isDisconnected) {
-              derivedState = 'Disconnected'
-              stateSemantic = 'critical'
-            } else if (transport.consecutive_timeouts > 0 || heartbeatMs > 5 * 60 * 1000) {
-              derivedState = 'Stalled'
-              stateSemantic = 'degraded'
-            } else {
-              const ingestDate = transport.last_ingest_at ? new Date(transport.last_ingest_at) : null
-              const ingestMs = ingestDate ? now.getTime() - ingestDate.getTime() : Infinity
-              if (ingestMs > 5 * 60 * 1000) {
-                derivedState = 'Idle'
-                stateSemantic = 'stale'
-              } else {
-                derivedState = 'Active'
-                stateSemantic = 'live'
-              }
-            }
+            const [label, semantic] = transportState[transport.effective_state] ?? ['Unknown', 'unknown']
 
             return (
               <Card key={transport.name}>
                 <CardHeader>
                   <CardTitle className="flex items-center justify-between gap-2 text-base">
                     <span className="min-w-0 truncate">{transport.name}</span>
-                    <MelTruthBadge semantic={stateSemantic}>{derivedState}</MelTruthBadge>
+                    <MelTruthBadge semantic={semantic}>{label}</MelTruthBadge>
                   </CardTitle>
                   <CardDescription className="flex flex-wrap items-center gap-2 text-xs">
                     <TransportBadge type={transport.type} />
@@ -95,8 +88,8 @@ export function Transports() {
                        </div>
                     )}
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Messages (Total / Drops):</span>
-                      <span className="font-medium">{transport.total_messages ?? 0} / {transport.observation_drops ?? 0}</span>
+                      <span className="text-muted-foreground">Messages / observation drops:</span>
+                      <span className="font-medium">{transport.total_messages ?? 'Unknown'} / {transport.observation_drops ?? 'Unknown'}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Heartbeat:</span>
@@ -112,6 +105,7 @@ export function Transports() {
                       </MelPanelInset>
                     )}
                   </div>
+                  <TransportReplay transport={transport.name} />
                 </CardContent>
               </Card>
             );

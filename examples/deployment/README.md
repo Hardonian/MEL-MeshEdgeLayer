@@ -50,3 +50,5 @@ docker compose up -d
 docker compose --profile comms up -d
 docker compose --profile comms --profile ai up -d
 ```
+
+The MEL image runs as UID/GID 10001 and embeds schema migrations in its binary. The default image configuration listens on container loopback. For the Compose port mapping, provide a mode-0600 configuration readable by UID 10001, bind the API to `0.0.0.0:8080` in that configuration, and enable authentication. Supply credentials through the existing environment bindings. Keep the host-side mapping on loopback unless remote access is deliberately configured. A named data volume must be writable by UID 10001, including when reusing a volume from an older image.

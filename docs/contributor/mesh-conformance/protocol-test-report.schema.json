@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MEL protocol-aware mesh test report v1.1",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "const": "mesh_test_report"
+    },
+    "schema_version": {
+      "const": "1.1"
+    },
+    "producer_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,47}$"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,47}$"
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "path": {
+      "enum": [
+        "direct",
+        "relay",
+        "multi_hop",
+        "unknown"
+      ]
+    },
+    "discovery": {
+      "enum": [
+        "passed",
+        "failed",
+        "unknown",
+        "not_run"
+      ]
+    },
+    "reachability": {
+      "enum": [
+        "passed",
+        "failed",
+        "unknown",
+        "not_run"
+      ]
+    },
+    "authentication": {
+      "enum": [
+        "passed",
+        "failed",
+        "unknown",
+        "not_run"
+      ]
+    },
+    "delivery": {
+      "enum": [
+        "passed",
+        "failed",
+        "unknown",
+        "not_run"
+      ]
+    },
+    "file_integrity": {
+      "enum": [
+        "passed",
+        "failed",
+        "unknown",
+        "not_run"
+      ]
+    },
+    "protocol": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,47}$"
+    }
+  },
+  "required": [
+    "kind",
+    "schema_version",
+    "producer_id",
+    "run_id",
+    "observed_at",
+    "path",
+    "discovery",
+    "reachability",
+    "authentication",
+    "delivery",
+    "file_integrity",
+    "protocol"
+  ],
+  "additionalProperties": false
+}

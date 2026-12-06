@@ -1,0 +1,33 @@
+{
+  "kind": "mel_transport_replay",
+  "schema_version": "1.0",
+  "scope": "local_historical_audit",
+  "ordering": "audit_insertion_order",
+  "truncated": false,
+  "events": [
+    {
+      "sequence": 1,
+      "kind": "connected"
+    },
+    {
+      "sequence": 2,
+      "kind": "packet_persistence_recorded"
+    },
+    {
+      "sequence": 3,
+      "kind": "interrupted",
+      "gap": "traffic_during_interruption_unknown"
+    },
+    {
+      "sequence": 4,
+      "kind": "connected"
+    },
+    {
+      "sequence": 5,
+      "kind": "duplicate_ignored"
+    }
+  ],
+  "gaps": [
+    "audit_history_does_not_establish_stream_continuity"
+  ]
+}

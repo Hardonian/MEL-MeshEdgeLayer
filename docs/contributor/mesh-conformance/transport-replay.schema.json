@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MEL transport replay v1.0",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "const": "mel_transport_replay"
+    },
+    "schema_version": {
+      "const": "1.0"
+    },
+    "scope": {
+      "const": "local_historical_audit"
+    },
+    "ordering": {
+      "const": "audit_insertion_order"
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "kind": {
+            "enum": [
+              "connected",
+              "packet_persistence_recorded",
+              "interrupted",
+              "connect_failed",
+              "duplicate_ignored"
+            ]
+          },
+          "gap": {
+            "enum": [
+              "traffic_during_interruption_unknown",
+              "connection_unavailable_at_attempt"
+            ]
+          }
+        },
+        "required": [
+          "sequence",
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "older_matching_audit_records_omitted",
+          "no_matching_retained_audit_records",
+          "audit_history_does_not_establish_stream_continuity"
+        ]
+      },
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "kind",
+    "schema_version",
+    "scope",
+    "ordering",
+    "truncated",
+    "events",
+    "gaps"
+  ],
+  "additionalProperties": false
+}

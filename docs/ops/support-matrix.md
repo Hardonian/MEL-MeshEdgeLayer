@@ -12,6 +12,10 @@ This matrix defines what MEL supports today and what it does not claim.
 | BLE ingest | Unsupported | No ingest implementation; label unsupported everywhere. |
 | HTTP ingest | Unsupported | No ingest implementation; no optimistic wording. |
 
+## Offline protocol interoperability
+
+MEL imports versioned test reports labeled by the producer's protocol. Protocol-aware reports can share a database and be listed independently. They remain historical and unverified, with separate discovery, reachability, authentication, delivery, and file-integrity outcomes. See [protocol-aware reports and adapter plans](../contributor/mesh-conformance/README.md#protocol-aware-reports).
+
 ## Platform support
 
 | Platform | Status | Notes |

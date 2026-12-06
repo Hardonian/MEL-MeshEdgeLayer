@@ -551,7 +551,7 @@ func TestTransportInspectPathTraversal(t *testing.T) {
 		{"valid", "mqtt", http.StatusOK},
 		{"empty", "", http.StatusBadRequest},
 		{"with_slash", "mqtt/test", http.StatusNotFound},
-		{"dot_dot", "..", http.StatusMovedPermanently},
+		{"dot_dot", "..", http.StatusTemporaryRedirect},
 		{"encoded_slash", "mqtt%2fetc", http.StatusNotFound},
 	}
 

@@ -21,6 +21,12 @@ const (
 	RemoteEvidenceBatchKind = "mel_remote_evidence_batch"
 )
 
+// Limits for canonical offline evidence imports.
+const (
+	MaxRemoteEvidenceBytes = 4 << 20
+	MaxRemoteEvidenceItems = 100
+)
+
 // TimingOrderPosture describes how ordering/timing should be interpreted for imported or merged views.
 type TimingOrderPosture string
 
@@ -56,6 +62,7 @@ const (
 	ReasonUnsupportedSchema            ValidationReasonCode = "unsupported_schema_version"
 	ReasonUnsupportedBundleKind        ValidationReasonCode = "unsupported_bundle_kind"
 	ReasonEmptyPayload                 ValidationReasonCode = "empty_payload"
+	ReasonBatchItemLimit               ValidationReasonCode = "batch_item_limit_exceeded"
 	ReasonMissingEvidenceClass         ValidationReasonCode = "missing_evidence_class"
 	ReasonMissingOriginInstance        ValidationReasonCode = "missing_origin_instance_id"
 	ReasonMissingScope                 ValidationReasonCode = "missing_scope"
@@ -253,6 +260,15 @@ func ValidateRemoteEvidenceImportPayload(raw []byte, localSiteID, localFleetID s
 		if len(batch.Items) == 0 {
 			rejectBase.Reasons = []ValidationReasonCode{ReasonEmptyPayload}
 			rejectBase.Summary = "Batch contains no importable items."
+			payload.Validation = rejectBase
+			return payload, nil
+		}
+		if len(batch.Items) > MaxRemoteEvidenceItems {
+			rejectBase.Reasons = []ValidationReasonCode{ReasonBatchItemLimit}
+			rejectBase.ItemCount = len(batch.Items)
+			rejectBase.RejectedCount = len(batch.Items)
+			rejectBase.Summary = fmt.Sprintf("Batch exceeds the %d-item limit.", MaxRemoteEvidenceItems)
+			payload.Batch.Items = nil
 			payload.Validation = rejectBase
 			return payload, nil
 		}

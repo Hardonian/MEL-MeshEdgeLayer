@@ -55,8 +55,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [commandOpen, setCommandOpen] = useState(false)
 
   const transports = status.data?.transports ?? []
-  const hasTransports = transports.length > 0
-  const hasConnectedTransport = transports.some((t) => t.effective_state === 'connected')
+  const hasEnabledTransport = transports.some((t) => t.effective_state !== 'disabled')
+  const hasConnectedTransport = transports.some((t) => ['connected', 'live', 'idle'].includes(t.effective_state))
+  const hasTransportFailure = transports.some((t) => ['retrying', 'failed', 'disconnected'].includes(t.effective_state))
   const instanceId = status.data?.instance?.instance_id
   const productScope = status.data?.product?.product_scope
 
@@ -165,21 +166,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  const transportLabel = status.loading
-    ? 'LOADING'
-    : !hasTransports
-      ? 'NO_TRANSPORT'
-      : hasConnectedTransport
-        ? 'CONNECTED'
-        : 'DISCONNECTED'
+  let transportLabel = 'UNKNOWN'
+  if (status.error) transportLabel = status.data ? 'STATUS_STALE' : 'STATUS_UNAVAILABLE'
+  else if (!status.data && status.loading) transportLabel = 'LOADING'
+  else if (status.data && !hasEnabledTransport) transportLabel = 'NO_TRANSPORT'
+  else if (hasConnectedTransport) transportLabel = 'CONNECTED'
+  else if (hasTransportFailure) transportLabel = 'DISCONNECTED'
 
-  const transportColor = status.loading
-    ? 'text-muted-foreground'
-    : !hasTransports
-      ? 'text-muted-foreground'
-      : hasConnectedTransport
-        ? 'text-neon'
-        : 'text-neon-warn'
+  const transportColor = transportLabel === 'CONNECTED'
+    ? 'text-neon'
+    : status.error || hasTransportFailure
+      ? 'text-neon-warn'
+      : 'text-muted-foreground'
 
   return (
     <div className="min-h-screen bg-background mel-grid-bg">

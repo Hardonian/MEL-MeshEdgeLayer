@@ -14,6 +14,8 @@ Multi-item offline container with batch-level claimed origin, source context, ca
 
 Generic MEL exports and support bundles are **not** directly importable as remote evidence. They must be wrapped in one of the canonical formats above.
 
+For synthetic mesh test runs, the CLI command `mel fleet evidence import-mesh-report` translates the [draft test report](../contributor/mesh-conformance/README.md) into canonical historical evidence before storing it.
+
 ## What validation proves
 
 Validation is structural and scope-aware. It proves that MEL could parse the payload, evaluate the required fields, and decide whether the payload is acceptable for local historical investigation.
@@ -166,3 +168,7 @@ That means:
 - remote evidence import does not create a remote control channel,
 - live multi-site sync is still out of scope here,
 - the local instance remains the authority for what it imported and how it interpreted it.
+
+## HTTP limits and attribution
+
+The HTTP importer uses the authenticated request identity for audit attribution. The request body is limited to 4 MiB, with HTTP 413 for an oversized body. Canonical batches may contain up to 100 items. If comparison history exceeds the 1,000-row window, the import response sets `comparison_history_limited`. A storage error while loading comparison history aborts the import before evidence is written.

@@ -1,0 +1,23 @@
+{
+  "kind": "mel_remote_evidence_bundle",
+  "schema_version": "1.0",
+  "evidence": {
+    "evidence_class": "other",
+    "origin_instance_id": "mesh-test:local-fixture",
+    "observation_origin_class": "remote_reported",
+    "observed_at": "2026-12-05T12:00:00Z",
+    "correlation_id": "mesh-test:relay-example",
+    "details": {
+      "report_kind": "mesh_test_report",
+      "path": "relay",
+      "outcomes": {
+        "discovery": "passed",
+        "reachability": "passed",
+        "authentication": "failed",
+        "delivery": "not_run",
+        "file_integrity": "not_run"
+      }
+    },
+    "received_at": "2026-12-05T11:59:58Z"
+  }
+}

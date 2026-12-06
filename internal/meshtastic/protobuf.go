@@ -221,10 +221,20 @@ func parsePacket(raw []byte) (Packet, error) {
 	if err != nil {
 		return p, err
 	}
+	for _, number := range []int{1, 2, 6} {
+		if len(fields[number]) == 0 || fields[number][0].Type != 5 {
+			return p, fmt.Errorf("mesh packet missing fixed32 field %d", number)
+		}
+	}
 	p.From = fields[1][0].Fixed32
 	p.To = fields[2][0].Fixed32
 	p.ID = fields[6][0].Fixed32
-	p.RXTime = fields[7][0].Fixed32
+	if len(fields[7]) > 0 {
+		if fields[7][0].Type != 5 {
+			return p, errors.New("mesh packet RX time must be fixed32")
+		}
+		p.RXTime = fields[7][0].Fixed32
+	}
 	if len(fields[8]) > 0 {
 		p.RXSNR = math.Float32frombits(fields[8][0].Fixed32)
 	}
@@ -317,7 +327,7 @@ func parseWithLimits(raw []byte, state *parseState) (map[int][]wire, error) {
 				return nil, errors.New("invalid len")
 			}
 			i += n
-			if i+int(ln) > len(raw) {
+			if ln > uint64(len(raw)-i) {
 				return nil, errors.New("short bytes")
 			}
 			// Track and check allocation for this byte slice

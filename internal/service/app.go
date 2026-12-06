@@ -963,6 +963,7 @@ func (a *App) ingest(t transport.Transport, topic string, payload []byte) error 
 	if !inserted {
 		a.Log.Info("ingest_dropped", "duplicate message ignored", map[string]any{"transport": t.Name(), "dedupe_hash": msg["dedupe_hash"]})
 		t.MarkDrop("duplicate packet ignored after dedupe")
+		a.insertAuditLog("transport", "info", "duplicate packet ignored after dedupe", map[string]any{"transport": t.Name()})
 		a.syncTransportRuntime(findTransport(a.Cfg, t.Name()), t)
 		return nil
 	}
