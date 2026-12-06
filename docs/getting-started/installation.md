@@ -8,7 +8,7 @@ Regardless of your platform, ensure the following are available:
 
 - **Operating System**: Linux (x86_64, arm64, or armv7).
 - **SQLite**: `sqlite3` binary in your `$PATH` (version 3.35.0 or newer).
-- **Go Toolchain**: Go 1.26.0+ (only required if building from source).
+- **Go Toolchain**: Go 1.26.11 or newer for source builds.
 - **Permissions**: Root access is not strictly required, but a dedicated service user is recommended for production.
 
 ---

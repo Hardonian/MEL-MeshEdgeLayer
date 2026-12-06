@@ -100,6 +100,8 @@ jobs:
               exit 1
             fi
           done
+      - name: Frontend lint
+        run: npm run lint
       - name: Frontend tests
         run: npm test
       - name: Frontend typecheck

@@ -7,7 +7,7 @@ RUN --mount=type=cache,target=/root/.npm npm ci
 COPY frontend/ ./
 RUN npm run build
 
-FROM golang:1.26.0-alpine AS builder
+FROM golang:1.26.11-alpine AS builder
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download

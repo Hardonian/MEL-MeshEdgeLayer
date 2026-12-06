@@ -1,15 +1,15 @@
 version: 2
 updates:
-  # NPM dependencies
   - package-ecosystem: "npm"
-    directory: "/"
+    directories:
+      - "/frontend"
+      - "/site"
     schedule:
       interval: "weekly"
     commit-message:
       prefix: "deps"
     open-pull-requests-limit: 10
 
-  # Python/pip dependencies
   - package-ecosystem: "gomod"
     directory: "/"
     schedule:
@@ -18,7 +18,14 @@ updates:
       prefix: "deps"
     open-pull-requests-limit: 10
 
-  # Maven dependencies
+  - package-ecosystem: "cargo"
+    directory: "/tools/mesh-conformance-rust"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "deps"
+    open-pull-requests-limit: 5
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
