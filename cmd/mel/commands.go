@@ -852,10 +852,47 @@ func inspectYggdrasilCmd(args []string) {
 	f := fs("inspect-yggdrasil")
 	socket := f.String("socket", "", "absolute path to the local Yggdrasil admin socket")
 	_ = f.Parse(args)
-	if !interop.ValidYggdrasilSocket(*socket) {
+	if !interop.ValidLocalPath(*socket) {
 		panic("--socket requires an absolute Unix socket path")
 	}
 	snapshot := interop.ObserveYggdrasil(context.Background(), *socket)
+	mustPrint(snapshot)
+	if snapshot.State != "observed" {
+		os.Exit(1)
+	}
+}
+
+func inspectReticulumCmd(args []string) {
+	f := fs("inspect-reticulum")
+	path := f.String("status-file", "", "absolute path to the published Reticulum status file")
+	_ = f.Parse(args)
+	if !interop.ValidLocalPath(*path) || f.NArg() != 0 {
+		panic("usage: mel inspect reticulum --status-file <absolute-path>")
+	}
+	snapshot := interop.ReadReticulumStatus(*path, time.Now())
+	mustPrint(snapshot)
+	if snapshot.State != "observed" {
+		os.Exit(1)
+	}
+}
+
+func collectCmd(args []string) {
+	const usage = "usage: mel collect reticulum --rnstatus <absolute-path> --config-dir <absolute-path> --status-file <absolute-path>"
+	if len(args) == 0 || args[0] != "reticulum" {
+		panic(usage)
+	}
+	f := fs("collect-reticulum")
+	executable := f.String("rnstatus", "", "absolute path to the trusted rnstatus executable")
+	configDir := f.String("config-dir", "", "absolute path to the local Reticulum configuration directory")
+	path := f.String("status-file", "", "absolute path for the atomic status file")
+	_ = f.Parse(args[1:])
+	if f.NArg() != 0 {
+		panic(usage)
+	}
+	if err := interop.CollectReticulumStatus(context.Background(), *executable, *configDir, *path); err != nil {
+		panic(err)
+	}
+	snapshot := interop.ReadReticulumStatus(*path, time.Now())
 	mustPrint(snapshot)
 	if snapshot.State != "observed" {
 		os.Exit(1)

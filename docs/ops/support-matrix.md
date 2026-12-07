@@ -17,6 +17,7 @@ This matrix defines what MEL supports today and what it does not claim.
 | Protocol | Status | Evidence boundary |
 |---|---|---|
 | Yggdrasil | Supported over a local Unix admin socket, verified with v0.5.14 | Read-only routing-entry and peer connection counts. See [Yggdrasil diagnostics](../runbooks/yggdrasil-diagnostics.md). |
+| Reticulum | Supported through a local status collector, verified with v1.6.2 | Aggregate interface state with explicit sample time, expiration, and outage. See [Reticulum diagnostics](../runbooks/reticulum-diagnostics.md). |
 
 ## Offline protocol interoperability
 

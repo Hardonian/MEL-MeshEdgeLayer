@@ -18,13 +18,12 @@ if [[ -x /usr/local/go/bin/go ]]; then
 elif command -v go >/dev/null 2>&1; then
   GO_BIN="$(command -v go)"
 else
-  fail "go not found. Install Go 1.24+ or provide /usr/local/go/bin/go"
+  fail "go not found. Install the minimum toolchain declared in go.mod"
 fi
 
-GO_VER="$($GO_BIN version 2>/dev/null || true)"
-if [[ ! "$GO_VER" =~ go1\.(24|25|26|27) ]]; then
-  fail "unsupported Go toolchain: ${GO_VER:-unknown}. Need Go 1.24+"
-fi
+GO_MIN="$(awk '$1 == "go" { print $2; exit }' go.mod)"
+"$GO_BIN" list -m >/dev/null || fail "Go could not load the module. Need Go $GO_MIN or newer"
+GO_VER="$("$GO_BIN" version)"
 pass "Go toolchain: $GO_VER ($GO_BIN)"
 
 if [[ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]]; then
@@ -50,7 +49,7 @@ make check-frontend-install-churn
 if [[ "${VERIFY_SKIP_CLEAN_INSTALL:-0}" == "1" ]]; then
   echo "[verify-release-local] Running FAST local-only verification sequence (VERIFY_SKIP_CLEAN_INSTALL=1)"
   ./scripts/repo-os-reality-check.sh
-  make product-verify frontend-verify-fast site-verify-fast test build-cli smoke
+  make vet product-verify frontend-verify-fast site-verify-fast test build-cli-release smoke
   pass "FAST local-only verification completed (not release-grade; skipped clean frontend install)"
   exit 0
 fi

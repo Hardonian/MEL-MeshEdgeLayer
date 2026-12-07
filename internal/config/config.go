@@ -37,6 +37,7 @@ type Config struct {
 	Scope                ScopeConfig        `json:"scope"`
 	StrictMode           bool               `json:"strict_mode"`
 	YggdrasilAdminSocket string             `json:"yggdrasil_admin_socket,omitempty"`
+	ReticulumStatusFile  string             `json:"reticulum_status_file,omitempty"`
 	// ProductionDeploy rejects configs that are valid for dev/lab but unsafe or incomplete for field rollout
 	// (strict safe-default posture plus at least one enabled transport). See ValidateProductionDeploy.
 	ProductionDeploy bool `json:"production_deploy"`
@@ -451,8 +452,11 @@ func normalize(cfg *Config) error {
 
 func Validate(cfg Config) error {
 	var errs []string
-	if cfg.YggdrasilAdminSocket != "" && !interop.ValidYggdrasilSocket(cfg.YggdrasilAdminSocket) {
+	if cfg.YggdrasilAdminSocket != "" && !interop.ValidLocalPath(cfg.YggdrasilAdminSocket) {
 		errs = appendErr(errs, "yggdrasil_admin_socket must be an absolute Unix socket path")
+	}
+	if cfg.ReticulumStatusFile != "" && !interop.ValidLocalPath(cfg.ReticulumStatusFile) {
+		errs = appendErr(errs, "reticulum_status_file must be an absolute local file path")
 	}
 	if cfg.Bind.API == "" {
 		errs = appendErr(errs, "bind.api is required")
@@ -768,6 +772,7 @@ func applyEnv(cfg *Config) {
 		}
 	}
 	setString("MEL_YGGDRASIL_ADMIN_SOCKET", &cfg.YggdrasilAdminSocket)
+	setString("MEL_RETICULUM_STATUS_FILE", &cfg.ReticulumStatusFile)
 	setString("MEL_BIND_API", &cfg.Bind.API)
 	setString("MEL_BIND_METRICS", &cfg.Bind.Metrics)
 	setBool("MEL_BIND_ALLOW_REMOTE", &cfg.Bind.AllowRemote)

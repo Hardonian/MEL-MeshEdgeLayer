@@ -85,6 +85,8 @@ func main() {
 		transportsCmd(rest)
 	case "inspect":
 		inspectCmd(rest)
+	case "collect":
+		collectCmd(rest)
 	case "db":
 		dbCmd(rest)
 	case "export":
@@ -209,6 +211,8 @@ Global flags (before subcommand): --config <path> --profile <name> --json|--text
   transports list --config <path>
   inspect transport <name> --config <path>
   inspect yggdrasil --socket <absolute-path>
+  inspect reticulum --status-file <absolute-path>
+  collect reticulum --rnstatus <absolute-path> --config-dir <absolute-path> --status-file <absolute-path>
   inspect mesh --config <path>
   inspect topology [--refresh] --config <path>
   mesh bootstrap|topology|diagnose|recommend|inspect|history|simulate|resilience|critical --config <path>
@@ -947,8 +951,9 @@ func transportsCmd(args []string) {
 }
 
 func inspectCmd(args []string) {
+	const usage = "usage: mel inspect transport|yggdrasil|reticulum|mesh|topology [options]"
 	if len(args) == 0 {
-		panic("usage: mel inspect transport <name> --config <path> | mel inspect yggdrasil --socket <absolute-path> | mel inspect mesh --config <path> | mel inspect topology [--refresh] --config <path>")
+		panic(usage)
 	}
 	switch args[0] {
 	case "transport":
@@ -965,6 +970,8 @@ func inspectCmd(args []string) {
 		mustPrint(drilldown)
 	case "yggdrasil":
 		inspectYggdrasilCmd(args[1:])
+	case "reticulum":
+		inspectReticulumCmd(args[1:])
 	case "mesh":
 		cfg, _ := loadCfg(args[1:])
 		d := openDB(cfg)
@@ -976,7 +983,7 @@ func inspectCmd(args []string) {
 	case "topology":
 		inspectTopologyCmd(args[1:])
 	default:
-		panic("usage: mel inspect transport <name> --config <path> | mel inspect yggdrasil --socket <absolute-path> | mel inspect mesh --config <path> | mel inspect topology [--refresh] --config <path>")
+		panic(usage)
 	}
 }
 

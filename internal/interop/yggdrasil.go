@@ -36,9 +36,9 @@ type YggdrasilPeers struct {
 	Down     int `json:"down"`
 }
 
-// ValidYggdrasilSocket accepts only absolute local filesystem paths.
-func ValidYggdrasilSocket(socket string) bool {
-	return filepath.IsAbs(socket) && !strings.ContainsRune(socket, 0)
+// ValidLocalPath accepts only absolute local filesystem paths.
+func ValidLocalPath(path string) bool {
+	return filepath.IsAbs(path) && !strings.ContainsRune(path, 0)
 }
 
 // ObserveYggdrasil reads only getSelf and getPeers. Results are the local daemon's
@@ -54,7 +54,7 @@ func ObserveYggdrasil(ctx context.Context, socket string) (out YggdrasilSnapshot
 		out.Reason = "socket_not_configured"
 		return out
 	}
-	if !ValidYggdrasilSocket(socket) {
+	if !ValidLocalPath(socket) {
 		out.Reason = "invalid_socket_path"
 		return out
 	}
