@@ -473,13 +473,10 @@ func (m *MQTT) keepAliveLoop(ctx context.Context, done <-chan struct{}) {
 				return
 			}
 			m.setHealth(func(h *Health) {
-				h.OK = true
-				if h.TotalMessages > 0 {
-					h.State = StateLive
-				} else {
-					h.State = StateIdle
+				// A sent ping cannot confirm broker health or clear a read failure.
+				if h.OK && h.ConsecutiveTimeouts == 0 {
+					h.Detail = "keepalive ping sent; awaiting broker response"
 				}
-				h.Detail = "keepalive ping sent; awaiting broker response"
 			})
 		}
 	}

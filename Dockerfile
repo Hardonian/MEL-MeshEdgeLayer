@@ -10,15 +10,21 @@ RUN npm run build
 FROM golang:1.26.11-alpine AS builder
 WORKDIR /src
 COPY go.mod go.sum ./
-RUN go mod download
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY cmd/ ./cmd/
 COPY internal/ ./internal/
 COPY migrations/ ./migrations/
 RUN rm -rf internal/web/assets
 COPY --from=console /src/frontend/dist/ ./internal/web/assets/
-RUN CGO_ENABLED=0 go build -trimpath -buildvcs=false -o /out/mel ./cmd/mel
+ARG MEL_GIT_COMMIT=dev
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 go build -trimpath -buildvcs=false \
+    -ldflags "-X github.com/mel-project/mel/internal/version.GitCommit=${MEL_GIT_COMMIT} -X github.com/mel-project/mel/internal/version.BuildTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    -o /out/mel ./cmd/mel
 
 FROM alpine:3.23
+ARG MEL_GIT_COMMIT=dev
+LABEL org.opencontainers.image.revision=${MEL_GIT_COMMIT}
 RUN apk add --no-cache ca-certificates sqlite \
     && addgroup -S -g 10001 mel && adduser -S -u 10001 -G mel mel \
     && mkdir -p /data /config \

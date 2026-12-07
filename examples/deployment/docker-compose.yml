@@ -10,7 +10,8 @@ services:
       - mel-data:/data
       - ./mel.json:/config/mel.json:ro
     env_file:
-      - ./mel.env
+      - path: ./mel.env
+        required: false
     depends_on:
       - nats
 
@@ -42,8 +43,8 @@ services:
     restart: unless-stopped
     command: ["-n", "--no-cli", "--fingerprint", "--lt-cred-mech", "--realm=mel.local", "--user=${MEL_TURN_USER:-mel}:${MEL_TURN_PASSWORD:-change-me}"]
     ports:
-      - "3478:3478/udp"
-      - "3478:3478/tcp"
+      - "127.0.0.1:3478:3478/udp"
+      - "127.0.0.1:3478:3478/tcp"
     profiles: ["comms"]
 
   ollama:

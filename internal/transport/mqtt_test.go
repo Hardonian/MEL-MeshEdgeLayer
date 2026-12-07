@@ -103,7 +103,7 @@ func TestMQTTSubscribeDetectsTimeouts(t *testing.T) {
 		t.Fatal("expected subscribe error after repeated timeouts")
 	}
 	h := m.Health()
-	if h.State != StateError || h.ConsecutiveTimeouts < 2 {
+	if h.State != StateError || h.OK || h.ConsecutiveTimeouts < 2 {
 		t.Fatalf("expected timeout-driven error state, got %+v", h)
 	}
 }
