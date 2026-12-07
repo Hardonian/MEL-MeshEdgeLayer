@@ -11,7 +11,7 @@ MEL can help make mesh’s v0 design verifiable. Its existing ingest, replay, an
 | Naming | A test-report structure that can hold observations from independent implementations. | Specify record ordering, expiration, and revocation before assigning expected outcomes to stale-cache tests. [Naming](https://github.com/codehubbers/mesh/discussions/8) |
 | Reliability | A proposed loss-and-rekey event trace and an example of how MEL preserves visibility into incomplete replay. | Define the ACK boundary, retry semantics across rekey, and what result the sender exposes when delivery is uncertain. [Reliability](https://github.com/codehubbers/mesh/discussions/15) |
 
-The [cases](cases.json) and [report schema](protocol-test-report.schema.json) are available for upstream review. The [Rust consumer tests](../../../tools/mesh-conformance-rust) validate the shared report fixtures. A first live mesh adapter needs an agreed local diagnostic surface and fixtures from the reference daemon. Yggdrasil has a verified local socket path for peer counts. Reticulum currently has an offline report path in MEL. [Current protocol support](../../ops/support-matrix.md)
+The [cases](cases.json) and [report schema](protocol-test-report.schema.json) are available for upstream review. The [Rust consumer tests](../../../tools/mesh-conformance-rust) validate the shared report fixtures. A first live mesh adapter needs an agreed local diagnostic surface and fixtures from the reference daemon. MEL can provide two examples of bounded status collection, Yggdrasil peer counts and Reticulum interface counts with sample expiration. [Current protocol support](../../ops/support-matrix.md)
 
 ## Draft replies
 

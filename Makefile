@@ -9,7 +9,7 @@ LDFLAGS := -X github.com/mel-project/mel/internal/version.Version=$(VERSION) \
 	-X github.com/mel-project/mel/internal/version.BuildTime=$(BUILD_TIME)
 
 # Single npm ci per Node workspace in this chain: frontend-verify installs once; build reuses node_modules.
-RELEASE_VERIFY_TARGETS := product-verify frontend-verify site-verify test build-cli-release smoke
+RELEASE_VERIFY_TARGETS := vet product-verify frontend-verify site-verify test build-cli-release smoke
 
 .PHONY: fmt vet lint test check build build-agent build-cli build-cli-release mel-cli-go build-cross verify verify-stack smoke version demo-verify demo-seed first-proof \
 	frontend-node-contract frontend-install frontend-build frontend-build-reuse-deps frontend-lint frontend-typecheck frontend-test frontend-verify \
@@ -169,12 +169,6 @@ first-proof:
 	./scripts/first-proof.sh
 
 version:
-	@echo "MEL Version Information:"
-	@echo "  Version:           $(VERSION)"
-	@echo "  Git Commit:        $(COMMIT)"
-	@echo "  Build Time:        $(BUILD_TIME)"
-	@echo "  Schema Version:    35"
-	@echo "  Compatibility:     dev"
 	@$(GO) run -ldflags "$(LDFLAGS)" ./cmd/mel version
 
 reality-check:

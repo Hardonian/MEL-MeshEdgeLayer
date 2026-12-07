@@ -85,12 +85,18 @@ The MEL service refuses to start with persistent database errors (e.g., `disk I/
    mv mel_recovered.db mel.db
    ```
 
-3. **Restoring from Backup**
-   If you have a `mel.backup` file:
+3. **Rehearse restoration from a trusted backup**
+   Verify the MEL bundle and extract its database member to a fresh private directory. Keep the current database and configuration available for rollback. The `--dry-run` command validates the archive layout. SQLite checks the extracted database.
 
    ```bash
-   mel backup restore --file /path/to/backup.mel --config /etc/mel/mel.json
+   stage=$(mktemp -d)
+   mel backup restore --bundle /path/to/backup.tgz --dry-run --destination "$stage"
+   (umask 077; tar -xOzf /path/to/backup.tgz db/mel.db > "$stage/mel.db")
+   sqlite3 "$stage/mel.db" 'PRAGMA integrity_check;'
+   MEL_DATA_DIR="$stage" MEL_DB_PATH="$stage/mel.db" mel status --config /etc/mel/mel.json
    ```
+
+   Expect `ok` from SQLite and review the reported schema and transport configuration. Keep the staged database across the recovery review. Stop the service before switching its database path to the recovered copy and verify readiness and a fresh persisted observation after restart.
 
 ---
 
