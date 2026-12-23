@@ -6,7 +6,7 @@ require (
 	github.com/charmbracelet/bubbletea v1.3.11
 	github.com/charmbracelet/lipgloss v1.1.1
 	github.com/google/uuid v1.6.0
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 )
 
 require (
